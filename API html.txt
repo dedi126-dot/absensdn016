@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Absen SD Negeri 016 Kota Bangun</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-area { width: 100% !important; max-width: 100% !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+            table { font-size: 11px !important; }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased flex flex-col pb-12">
+
+    <!-- Header & Jam Real-time (no-print) -->
+    <header class="bg-gradient-to-r from-blue-700 via-indigo-700 to-indigo-800 text-white shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:py-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-white/10 rounded-xl">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                </div>
+                <div>
+                    <!-- Nama Sekolah -->
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">E-Absen SD Negeri 016 Kota Bangun</h1>
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                        <span class="text-xs text-indigo-100">Sistem Presensi Online Real-Time Multi-Perangkat</span>
+                        <span id="dbStatusBadge" class="inline-flex items-center gap-1 text-[10px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full font-semibold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Menghubungkan Google Sheets...
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <!-- Live Clock Widget -->
+            <div class="bg-black/20 px-4 py-2 rounded-xl text-center sm:text-right border border-white/10 min-w-[200px]">
+                <div class="text-xs text-indigo-200" id="live-date">Memuat Tanggal...</div>
+                <div class="text-xl font-mono font-bold tracking-wider text-emerald-300" id="live-time">00:00:00</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PETUNJUK SETUP API (Hanya muncul jika API_URL kosong) -->
+    <div id="setupAlert" class="hidden max-w-7xl mx-auto px-4 mt-4 w-full no-print">
+        <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
+            <div class="flex items-center gap-2">
+                <svg class="w-6 h-6 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div class="text-xs sm:text-sm">
+                    <strong>Perhatian Administrator:</strong> Anda belum mengkonfigurasi URL API Google Apps Script. Silakan isi URL API Anda pada baris 373 di dalam file HTML ini agar sistem sinkronisasi ke Google Sheets berfungsi dengan baik.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 mt-6 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-6 print-area">
+        
+        <!-- KOLOM KIRI: Panel Absensi & Manajemen (no-print) -->
+        <div class="lg:col-span-4 space-y-6 no-print">
+            
+            <!-- Panel Absen Cepat -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </span>
+                    <h2 class="text-lg font-bold text-slate-800">Formulir Absensi Online</h2>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Pilih Nama Pegawai Anda</label>
+                        <select id="inputNama" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm">
+                            <option value="">Menghubungkan ke Google Sheets...</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Batas Jam Masuk</label>
+                            <input type="time" id="jamMasukNormal" value="07:30" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Batas Jam Pulang</label>
+                            <input type="time" id="jamKeluarNormal" value="12:05" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                        </div>
+                    </div>
+
+                    <!-- Tombol Action -->
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button id="btnAbsenMasuk" class="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm hover:shadow transition active:scale-95 duration-150 text-sm min-h-[44px]">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
+                            Absen Masuk
+                        </button>
+                        <button id="btnAbsenPulang" class="flex items-center justify-center gap-2 px-4 py-3 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl shadow-sm hover:shadow transition active:scale-95 duration-150 text-sm min-h-[44px]">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                            Absen Pulang
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Tambah Pegawai Baru -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                    </span>
+                    <h2 class="text-lg font-bold text-slate-800">Daftarkan Pegawai Baru</h2>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Nama & Gelar</label>
+                        <input type="text" id="addNama" placeholder="Contoh: Budi Santoso, S.Pd." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">NIP (Tulis '-' jika tidak ada)</label>
+                        <input type="text" id="addNIP" placeholder="Contoh: 1980..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Kategori Jabatan</label>
+                            <select id="addRole" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm">
+                                <option value="Kepala Sekolah">Kepala Sekolah</option>
+                                <option value="Guru Kelas">Guru Kelas</option>
+                                <option value="Guru Mapel">Guru Mapel</option>
+                                <option value="Tendik/TU">Tendik / TU / OPS</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Detail Tugas / Kelas</label>
+                            <input type="text" id="addRoleDetail" placeholder="Contoh: Kelas 1, PJOK, OPS" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition text-sm">
+                        </div>
+                    </div>
+                    <button id="btnTambahPegawai" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-medium rounded-xl transition text-sm min-h-[44px]">
+                        Tambahkan ke Google Sheets
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Pengaturan Data -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 col-span-1">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        Kontrol Sinkronisasi Google Sheets
+                    </h3>
+                    <span id="dbModeBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">Integrasi GAS</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnRosterDefault" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition min-h-[38px]">
+                        Isi Roster Default
+                    </button>
+                    <button id="btnResetCloud" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg transition min-h-[38px]">
+                        Kosongkan Sheet
+                    </button>
+                </div>
+                <div class="mt-3 text-[11px] text-slate-400 text-center" id="clientUIDDisplay">Status Server: Memuat...</div>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: Laporan Absensi & Statistik -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- Dashboard Statistik (no-print) -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Hari Ini</span>
+                    <span class="text-2xl font-bold text-indigo-700 mt-2" id="statToday">0</span>
+                    <span class="text-[10px] text-slate-400 mt-1">Total kehadiran</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Tepat Waktu</span>
+                    <span class="text-2xl font-bold text-emerald-600 mt-2" id="statOntime">0</span>
+                    <span class="text-[10px] text-slate-400 mt-1">Disiplin jam masuk</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Terlambat</span>
+                    <span class="text-2xl font-bold text-rose-500 mt-2" id="statLate">0</span>
+                    <span class="text-[10px] text-slate-400 mt-1">Melebihi toleransi</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Kepatuhan</span>
+                    <span class="text-2xl font-bold text-amber-500 mt-2" id="statRatio">0%</span>
+                    <span class="text-[10px] text-slate-400 mt-1">Persentase on-time</span>
+                </div>
+            </div>
+
+            <!-- Tabel Data Laporan Rekap -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                
+                <!-- Filter Bar & Laporan Control (no-print) -->
+                <div class="p-5 border-b border-slate-100 no-print space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            Rekap Absensi Real-Time (Direct Sheets)
+                        </h2>
+                        <!-- Unduh & Print -->
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <button id="btnEksporCSV" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-sm transition min-h-[38px]">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Ekspor CSV
+                            </button>
+                            <button onclick="window.print()" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg text-sm transition min-h-[38px]">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-3a2 2 0 00-2-2H9a2 2 0 00-2 2v3a2 2 0 002 2zm5-12h2a2 2 0 002-2V5a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2z"></path></svg>
+                                Cetak Laporan
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Filter -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            </span>
+                            <input type="text" id="filterCari" placeholder="Cari nama atau NIP..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <select id="filterRole" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                <option value="Semua">Semua Kategori Jabatan</option>
+                                <option value="Kepala Sekolah">Kepala Sekolah</option>
+                                <option value="Guru Kelas">Guru Kelas</option>
+                                <option value="Guru Mapel">Guru Mata Pelajaran</option>
+                                <option value="Tendik/TU">Tendik / TU / OPS</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="filterBulan" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                <option value="Semua">Semua Bulan</option>
+                                <option value="01">Januari</option>
+                                <option value="02">Februari</option>
+                                <option value="03">Maret</option>
+                                <option value="04">April</option>
+                                <option value="05">Mei</option>
+                                <option value="06">Juni</option>
+                                <option value="07">Juli</option>
+                                <option value="08">Agustus</option>
+                                <option value="09">September</option>
+                                <option value="10">Oktober</option>
+                                <option value="11">November</option>
+                                <option value="12">Desember</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Print Header (Hanya muncul saat cetak fisik/PDF) -->
+                <div class="hidden print:block text-center mb-6 py-4 border-b-2 border-slate-900">
+                    <h1 class="text-2xl font-bold uppercase tracking-wide text-slate-900 font-mono">SD NEGERI 016 KOTA BANGUN</h1>
+                    <h2 class="text-lg font-bold text-slate-800 tracking-wide mt-1">LAPORAN REKAPITULASI PRESENSI GURU & TENAGA KEPENDIDIKAN</h2>
+                    <h3 class="text-sm font-semibold text-slate-600 mt-1" id="printSubTitle">Periode: Semua Data</h3>
+                    <p class="text-[10px] text-slate-400 mt-2">Sistem Database Terintegrasi Google Sheets Apps Script</p>
+                </div>
+
+                <!-- Kontainer Tabel Responsif -->
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs font-bold border-b border-slate-100 uppercase tracking-wider">
+                                <th class="px-5 py-4">Hari / Tanggal</th>
+                                <th class="px-5 py-4">Nama Pegawai & NIP</th>
+                                <th class="px-5 py-4">Jabatan</th>
+                                <th class="px-5 py-4">Datang</th>
+                                <th class="px-5 py-4">Pulang</th>
+                                <th class="px-5 py-4 text-center">Status Masuk</th>
+                                <th class="px-5 py-4 text-center no-print">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelAbsen" class="divide-y divide-slate-100 text-sm">
+                            <!-- Diisi dinamis dari Cloud API -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden p-10 text-center">
+                    <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                    <p class="text-slate-500 font-medium">Belum ada riwayat absensi di database cloud.</p>
+                    <p class="text-slate-400 text-xs mt-1">Gunakan panel kiri di HP / komputer mana saja untuk melakukan Absen Masuk atau Pulang.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FLOATING POPUP NOTIFICATION SYSTEM -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 no-print max-w-sm w-full px-4"></div>
+
+    <!-- DIALOG KONFIRMASI KUSTOM -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-opacity duration-300 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 max-w-md w-full scale-95 transform transition-transform duration-300" id="confirmBox">
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Konfirmasi Aksi</h3>
+            <p class="text-sm text-slate-600 mb-6" id="confirmMsg">Apakah Anda yakin ingin melakukan tindakan ini?</p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="confirmNoBtn" class="px-4 py-2 hover:bg-slate-100 text-slate-700 font-medium rounded-xl text-sm transition">Batal</button>
+                <button id="confirmYesBtn" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Business Logic & Sync -->
+    <script>
+        // ==================== CONFIGURASI GOOGLE APPS SCRIPT API ====================
+        // Copy-Paste URL "Aplikasi Web" (Web App) hasil Deploy Google Apps Script di sini!
+        const API_URL = "https://script.google.com/macros/s/AKfycbztBQx_mlKcwrsrujcBmvwOFF-LNJlFRGSWp4T2x4_ZSymlttlwa_N7i2IhsrzR5_AM/exec";
+        // ===========================================================================
+
+        let pegawaiList = [];
+        let dataAbsensi = [];
+        let activeConfirmCallback = null;
+
+        // Tampilkan peringatan konfigurasi jika API_URL masih default
+        if (API_URL === "MASUKKAN_URL_WEB_APP_ANDA_DISINI" || !API_URL) {
+            document.getElementById('setupAlert').classList.remove('hidden');
+        }
+
+        // --- REALTIME CLOCK & DATE WIDGET ---
+        function updateClock() {
+            const sekarang = new Date();
+            const opsiTanggal = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            
+            document.getElementById('live-date').innerText = sekarang.toLocaleDateString('id-ID', opsiTanggal);
+            document.getElementById('live-time').innerText = setTimeoutRealtimeString(sekarang);
+        }
+
+        function setTimeoutRealtimeString(date) {
+            const h = String(date.getHours()).padStart(2, '0');
+            const m = String(date.getMinutes()).padStart(2, '0');
+            const s = String(date.getSeconds()).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- SISTEM NOTIFIKASI KUSTOM TOAST ---
+        function showNotification(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let colorClass = 'bg-slate-900 text-white';
+            let icon = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+            if (type === 'error') {
+                icon = `<svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+            } else if (type === 'info') {
+                icon = `<svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            }
+
+            toast.className = `flex items-center gap-3 p-4 rounded-xl shadow-xl border border-slate-700/10 backdrop-blur-md ${colorClass} transition-all duration-300`;
+            toast.innerHTML = `
+                <div class="flex-shrink-0">${icon}</div>
+                <div class="text-sm font-semibold">${message}</div>
+            `;
+
+            container.appendChild(toast);
+            
+            // Animasi masuk
+            setTimeout(() => {
+                toast.classList.add('opacity-100', 'translate-y-0');
+            }, 10);
+
+            // Hilang otomatis dalam 4 detik
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 4000);
+        }
+
+        // --- SISTEM CONFIRM MODAL KUSTOM ---
+        function openConfirm(msg, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            const box = document.getElementById('confirmBox');
+            document.getElementById('confirmMsg').innerText = msg;
+            
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            modal.classList.add('opacity-100');
+            box.classList.remove('scale-95');
+            box.classList.add('scale-100');
+            
+            activeConfirmCallback = onConfirm;
+        }
+
+        function closeConfirm(confirmed) {
+            const modal = document.getElementById('confirmModal');
+            const box = document.getElementById('confirmBox');
+            
+            modal.classList.add('pointer-events-none', 'opacity-0');
+            modal.classList.remove('opacity-100');
+            box.classList.add('scale-95');
+            box.classList.remove('scale-100');
+            
+            if (confirmed && activeConfirmCallback) {
+                activeConfirmCallback();
+            }
+            activeConfirmCallback = null;
+        }
+
+        document.getElementById('confirmNoBtn').addEventListener('click', () => closeConfirm(false));
+        document.getElementById('confirmYesBtn').addEventListener('click', () => closeConfirm(true));
+
+        // --- SISTEM SINKRONISASI API (DIRECT FETCH) ---
+        async function fetchAPI(url, options = {}) {
+            if (API_URL === "MASUKKAN_URL_WEB_APP_ANDA_DISINI" || !API_URL) {
+                console.warn("API URL belum dikonfigurasi. Menggunakan Simulasi Demo.");
+                return simulasiDemo(options);
+            }
+            
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) throw new Error("Koneksi gagal");
+                return await response.json();
+            } catch (error) {
+                console.error("Kesalahan API Fetch:", error);
+                showNotification("Koneksi database Google Sheets terhambat! Periksa internet Anda.", "error");
+                throw error;
+            }
+        }
+
+        async function sinkronkanRoster() {
+            try {
+                const res = await fetchAPI(`${API_URL}?action=getRoster`);
+                if (res && res.status === "success") {
+                    pegawaiList = res.data;
+                    pegawaiList.sort((a, b) => a.nama.localeCompare(b.nama));
+                    renderRosterSelect();
+                    updateServerBadge(true);
+                }
+            } catch (err) {
+                updateServerBadge(false);
+            }
+        }
+
+        async function sinkronkanAbsensi() {
+            try {
+                const res = await fetchAPI(`${API_URL}?action=getAbsensi`);
+                if (res && res.status === "success") {
+                    dataAbsensi = res.data;
+                    dataAbsensi.sort((a, b) => {
+                        const dateA = new Date(a.tanggal + 'T' + (a.waktuMasuk || '00:00'));
+                        const dateB = new Date(b.tanggal + 'T' + (b.waktuMasuk || '00:00'));
+                        return dateB - dateA;
+                    });
+                    muatSemuaData();
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function updateServerBadge(online) {
+            const badge = document.getElementById('dbStatusBadge');
+            const clientDisplay = document.getElementById('clientUIDDisplay');
+            if (online) {
+                badge.className = "inline-flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Google Sheets Online`;
+                clientDisplay.innerText = "Status Server: Terkoneksi (GAS API)";
+            } else {
+                badge.className = "inline-flex items-center gap-1 text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full font-semibold";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span> Koneksi Lambat`;
+                clientDisplay.innerText = "Status Server: Bermasalah";
+            }
+        }
+
+        // --- POPULASI SELECT JABATAN ---
+        function renderRosterSelect() {
+            const selectElement = document.getElementById('inputNama');
+            selectElement.innerHTML = '<option value="">-- Pilih Nama Pegawai --</option>';
+            pegawaiList.forEach((pegawai) => {
+                const option = document.createElement('option');
+                option.value = pegawai.id;
+                option.text = `${pegawai.nama} (${pegawai.kategori} - ${pegawai.role})`;
+                selectElement.appendChild(option);
+            });
+        }
+
+        // --- DASHBOARD STATISTIK ---
+        function perbaruiDashboardStatistik(filteredData) {
+            const hariIniString = dapatkanTanggalHariIniIndo(new Date());
+            const absensiHariIni = filteredData.filter(d => d.hariTanggal === hariIniString);
+            
+            const totalHariIni = absensiHariIni.length;
+            const ontimeCount = absensiHariIni.filter(d => d.statusMasuk === 'TEPAT WAKTU').length;
+            const lateCount = absensiHariIni.filter(d => d.statusMasuk === 'TERLAMBAT').length;
+            const rasioKepatuhan = totalHariIni > 0 ? Math.round((ontimeCount / totalHariIni) * 100) : 0;
+
+            document.getElementById('statToday').innerText = totalHariIni;
+            document.getElementById('statOntime').innerText = ontimeCount;
+            document.getElementById('statLate').innerText = lateCount;
+            document.getElementById('statRatio').innerText = `${rasioKepatuhan}%`;
+        }
+
+        // --- FILTER & PEMROSESAN DATA (LOCAL MEMORY FILTERING) ---
+        function muatSemuaData() {
+            const kataKunci = document.getElementById('filterCari').value.toLowerCase().trim();
+            const filterRole = document.getElementById('filterRole').value;
+            const filterBulan = document.getElementById('filterBulan').value;
+
+            let hasilFilter = dataAbsensi.filter(item => {
+                const cocokKataKunci = !kataKunci || 
+                                       (item.nama && item.nama.toLowerCase().includes(kataKunci)) || 
+                                       (item.nip && item.nip.includes(kataKunci));
+                const cocokRole = filterRole === 'Semua' || (item.kategori && item.kategori === filterRole);
+                
+                let cocokBulan = true;
+                if (filterBulan !== 'Semua') {
+                    const bStr = item.tanggal ? item.tanggal.split('-')[1] : '';
+                    cocokBulan = bStr === filterBulan;
+                }
+
+                return cocokKataKunci && cocokRole && cocokBulan;
+            });
+
+            const selectBulanText = document.getElementById('filterBulan').options[document.getElementById('filterBulan').selectedIndex].text;
+            const selectRoleText = document.getElementById('filterRole').options[document.getElementById('filterRole').selectedIndex].text;
+            document.getElementById('printSubTitle').innerText = `Kategori: ${selectRoleText} | Periode: ${selectBulanText}`;
+
+            renderTabelAbsen(hasilFilter);
+            perbaruiDashboardStatistik(hasilFilter);
+        }
+
+        // --- RENDER TABEL ---
+        function renderTabelAbsen(data) {
+            const tbody = document.getElementById('tabelAbsen');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            data.forEach((item) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+
+                const badgeClass = item.statusMasuk === 'TEPAT WAKTU' 
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100' 
+                    : 'bg-rose-50 text-rose-700 border-rose-100';
+
+                tr.innerHTML = `
+                    <td class="px-5 py-4 font-medium text-slate-700">${item.hariTanggal}</td>
+                    <td class="px-5 py-4">
+                        <div class="font-bold text-slate-800">${item.nama}</div>
+                        <div class="text-xs text-slate-400">NIP: ${item.nip}</div>
+                    </td>
+                    <td class="px-5 py-4">
+                        <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">${item.role}</span>
+                    </td>
+                    <td class="px-5 py-4 font-mono font-bold text-emerald-600 text-xs">${item.waktuMasuk || '--:--'}</td>
+                    <td class="px-5 py-4 font-mono font-bold text-slate-600 text-xs">${item.waktuPulang || '--:--'}</td>
+                    <td class="px-5 py-4 text-center">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-bold tracking-wide ${badgeClass}">
+                            ${item.statusMasuk}
+                        </span>
+                    </td>
+                    <td class="px-5 py-4 text-center no-print">
+                        <button data-id="${item.id}" class="btnHapusAbsen p-1.5 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition" title="Hapus rekaman ini">
+                            <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Bind click event tombol hapus
+            document.querySelectorAll('.btnHapusAbsen').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const docId = e.target.getAttribute('data-id');
+                    openConfirm("Hapus rekaman ini secara permanen dari spreadsheet?", async () => {
+                        try {
+                            const res = await fetchAPI(API_URL, {
+                                method: 'POST',
+                                body: JSON.stringify({ action: "hapusAbsen", id: docId })
+                            });
+                            if (res.status === "success") {
+                                showNotification(res.message, "info");
+                                await sinkronkanAbsensi();
+                            }
+                        } catch (err) {
+                            showNotification("Gagal menghapus absensi.", "error");
+                        }
+                    });
+                });
+            });
+        }
+
+        // --- FORMATING UTILS TANGGAL ---
+        function dapatkanTanggalHariIniIndo(sekarang) {
+            const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return `${hari[sekarang.getDay()]}, ${sekarang.getDate()} ${bulan[sekarang.getMonth()]} ${sekarang.getFullYear()}`;
+        }
+
+        function dapatkanYMDString(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // --- EVENT ABSEN MASUK ---
+        document.getElementById('btnAbsenMasuk').addEventListener('click', async () => {
+            const selectId = document.getElementById('inputNama').value;
+            if (!selectId) {
+                showNotification("Silakan pilih nama Anda terlebih dahulu!", "error");
+                return;
+            }
+
+            const pegawai = pegawaiList.find(p => p.id === selectId);
+            if (!pegawai) return;
+
+            const sekarang = new Date();
+            const tglYMD = dapatkanYMDString(sekarang);
+            const jamMasukBatas = document.getElementById('jamMasukNormal').value;
+            const waktuPresensi = sekarang.toTimeString().split(' ')[0].substring(0, 5);
+            const statusMasuk = waktuPresensi > jamMasukBatas ? 'TERLAMBAT' : 'TEPAT WAKTU';
+            const uniqueDocId = `${tglYMD}_${selectId}`;
+
+            // Validasi lokal agar tidak ganda
+            const existing = dataAbsensi.find(d => d.id === uniqueDocId);
+            if (existing) {
+                showNotification(`Anda sudah Absen Masuk pukul ${existing.waktuMasuk}.`, "info");
+                return;
+            }
+
+            const payload = {
+                id: uniqueDocId,
+                tanggal: tglYMD,
+                hariTanggal: dapatkanTanggalHariIniIndo(sekarang),
+                nama: pegawai.nama,
+                nip: pegawai.nip,
+                role: pegawai.role,
+                kategori: pegawai.kategori,
+                waktuMasuk: waktuPresensi,
+                waktuPulang: "",
+                statusMasuk: statusMasuk
+            };
+
+            try {
+                const res = await fetchAPI(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "absenMasuk", payload: payload })
+                });
+
+                if (res.status === "success") {
+                    showNotification(`Selamat pagi ${pegawai.nama}! Jam ${waktuPresensi} (${statusMasuk}) berhasil dicatat di Sheets.`, "success");
+                    await sinkronkanAbsensi();
+                } else {
+                    showNotification(res.message, "error");
+                }
+            } catch (err) {
+                showNotification("Gagal mendaftarkan Absen Masuk ke server.", "error");
+            }
+        });
+
+        // --- EVENT ABSEN PULANG ---
+        document.getElementById('btnAbsenPulang').addEventListener('click', async () => {
+            const selectId = document.getElementById('inputNama').value;
+            if (!selectId) {
+                showNotification("Silakan pilih nama Anda terlebih dahulu!", "error");
+                return;
+            }
+
+            const pegawai = pegawaiList.find(p => p.id === selectId);
+            if (!pegawai) return;
+
+            const sekarang = new Date();
+            const tglYMD = dapatkanYMDString(sekarang);
+            const jamKeluarBatas = document.getElementById('jamKeluarNormal').value;
+            const waktuPresensi = window.toTimeStr ? window.toTimeStr(sekarang) : sekarang.toTimeString().split(' ')[0].substring(0, 5);
+            const uniqueDocId = `${tglYMD}_${selectId}`;
+
+            const existing = dataAbsensi.find(d => d.id === uniqueDocId);
+            if (!existing) {
+                showNotification("Anda belum Absen Masuk hari ini! Silakan lakukan Absen Masuk terlebih dahulu.", "error");
+                return;
+            }
+
+            if (existing.waktuPulang) {
+                showNotification(`Anda sudah Absen Pulang hari ini pada pukul ${existing.waktuPulang}.`, "info");
+                return;
+            }
+
+            if (waktuPresensi < jamKeluarBatas) {
+                openConfirm(`Jam pulang belum memasuki batas waktu (${jamKeluarBatas}). Tetap absen pulang sekarang?`, () => {
+                    prosesAbsenPulang(uniqueDocId, waktuPresensi, pegawai.nama);
+                });
+            } else {
+                prosesAbsenPulang(uniqueDocId, waktuPresensi, pegawai.nama);
+            }
+        });
+
+        async function prosesAbsenPulang(docId, jam, nama) {
+            try {
+                const res = await fetchAPI(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: "absenPulang",
+                        payload: { id: docId, waktuPulang: jam }
+                    })
+                });
+
+                if (res.status === "success") {
+                    showNotification(`Selamat istirahat ${nama}! Absen pulang pukul ${jam} disimpan ke Sheets.`, "success");
+                    await sinkronkanAbsensi();
+                } else {
+                    showNotification(res.message, "error");
+                }
+            } catch (err) {
+                showNotification("Gagal memperbarui Absen Pulang.", "error");
+            }
+        }
+
+        // --- DAFTARKAN PEGAWAI BARU ---
+        document.getElementById('btnTambahPegawai').addEventListener('click', async () => {
+            const nama = document.getElementById('addNama').value.trim();
+            const nip = document.getElementById('addNIP').value.trim() || "-";
+            const kategori = document.getElementById('addRole').value;
+            const detail = document.getElementById('addRoleDetail').value.trim() || "";
+
+            if (!nama) {
+                showNotification("Mohon isi Nama & Gelar lengkap!", "error");
+                return;
+            }
+
+            const cleanId = nama.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
+            const roleLengkap = detail ? `${kategori} ${detail}` : kategori;
+
+            const payload = {
+                id: cleanId,
+                nama: nama,
+                nip: nip,
+                kategori: kategori,
+                role: roleLengkap
+            };
+
+            try {
+                const res = await fetchAPI(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "tambahPegawai", payload: payload })
+                });
+
+                if (res.status === "success") {
+                    showNotification(`Pegawai ${nama} berhasil disimpan ke Spreadsheet!`, "success");
+                    document.getElementById('addNama').value = '';
+                    document.getElementById('addNIP').value = '';
+                    document.getElementById('addRoleDetail').value = '';
+                    await sinkronkanRoster();
+                }
+            } catch (err) {
+                showNotification("Gagal menambahkan pegawai.", "error");
+            }
+        });
+
+        // --- KONTROL DATABASE SINKRONISASI ---
+        document.getElementById('btnRosterDefault').addEventListener('click', () => {
+            openConfirm("Tindakan ini akan me-reset list pegawai di Sheets kembali ke data roster utama. Lanjutkan?", async () => {
+                try {
+                    const res = await fetchAPI(API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: "isiDefault" })
+                    });
+                    if (res.status === "success") {
+                        showNotification(res.message, "success");
+                        await sinkronkanRoster();
+                    }
+                } catch (err) {
+                    showNotification("Gagal mengisi roster default.", "error");
+                }
+            });
+        });
+
+        document.getElementById('btnResetCloud').addEventListener('click', () => {
+            openConfirm("APAKAH ANDA YAKIN? Semua rekaman absensi dan nama pegawai di spreadsheet akan dihapus permanen!", async () => {
+                try {
+                    const res = await fetchAPI(API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: "bersihkanCloud" })
+                    });
+                    if (res.status === "success") {
+                        showNotification(res.message, "info");
+                        pegawaiList = [];
+                        dataAbsensi = [];
+                        renderRosterSelect();
+                        muatSemuaData();
+                    }
+                } catch (err) {
+                    showNotification("Gagal membersihkan data.", "error");
+                }
+            });
+        });
+
+        // --- EVENT FILTER ---
+        document.getElementById('filterCari').addEventListener('input', muatSemuaData);
+        document.getElementById('filterRole').addEventListener('change', muatSemuaData);
+        document.getElementById('filterBulan').addEventListener('change', muatSemuaData);
+
+        // --- SINKRONISASI AWAL ---
+        async function initSync() {
+            if (API_URL && API_URL !== "MASUKKAN_URL_WEB_APP_ANDA_DISINI") {
+                await sinkronkanRoster();
+                await sinkronkanAbsensi();
+            } else {
+                updateServerBadge(false);
+            }
+        }
+        initSync();
+
+        // --- SISTEM PENANGANAN MOCK / DEMO JIKA RUN DI LOKAL TANPA API_URL ---
+        function simulasiDemo(options) {
+            const body = options.body ? JSON.parse(options.body) : null;
+            const action = body ? body.action : "get";
+            
+            // Generate LocalStorage simulasi agar browser dapat menguji secara mandiri
+            if (!localStorage.getItem('MOCK_ROSTER')) {
+                localStorage.setItem('MOCK_ROSTER', JSON.stringify([
+                    { id: "arwani__s_pd_i", nama: "Arwani, S.Pd.I", nip: "196907212008011018", role: "Kepala Sekolah", kategori: "Kepala Sekolah" },
+                    { id: "arniah__s_pd", nama: "Arniah, S.Pd", nip: "196807132000062001", role: "Guru Kelas 1", kategori: "Guru Kelas" },
+                    { id: "m__andika__s_pd", nama: "M. Andika, S.Pd", nip: "-", role: "Guru PJOK", kategori: "Guru Mapel" }
+                ]));
+            }
+            if (!localStorage.getItem('MOCK_ABSENSI')) {
+                localStorage.setItem('MOCK_ABSENSI', JSON.stringify([]));
+            }
+
+            let roster = JSON.parse(localStorage.getItem('MOCK_ROSTER'));
+            let absensi = JSON.parse(localStorage.getItem('MOCK_ABSENSI'));
+
+            if (options.method !== 'POST') {
+                const urlObj = new URL(url);
+                const act = urlObj.searchParams.get('action');
+                if (act === "getRoster") return { status: "success", data: roster };
+                if (act === "getAbsensi") return { status: "success", data: absensi };
+            }
+
+            // POST Actions
+            if (action === "absenMasuk") {
+                absensi.push(body.payload);
+                localStorage.setItem('MOCK_ABSENSI', JSON.stringify(absensi));
+                return { status: "success", message: "Simulasi Absen Masuk Sukses!" };
+            }
+            if (action === "absenPulang") {
+                const idx = absensi.findIndex(d => d.id === body.payload.id);
+                if (idx !== -1) {
+                    absensi[idx].waktuPulang = body.payload.waktuPulang;
+                    localStorage.setItem('MOCK_ABSENSI', JSON.stringify(absensi));
+                    return { status: "success", message: "Simulasi Absen Pulang Sukses!" };
+                }
+            }
+            if (action === "tambahPegawai") {
+                roster.push(body.payload);
+                localStorage.setItem('MOCK_ROSTER', JSON.stringify(roster));
+                return { status: "success", message: "Simulasi Registrasi Sukses!" };
+            }
+            if (action === "isiDefault") {
+                localStorage.removeItem('MOCK_ROSTER');
+                return { status: "success", message: "Roster dipulihkan ke default!" };
+            }
+            if (action === "hapusAbsen") {
+                absensi = absensi.filter(d => d.id !== body.id);
+                localStorage.setItem('MOCK_ABSENSI', JSON.stringify(absensi));
+                return { status: "success", message: "Simulasi Hapus Sukses!" };
+            }
+            if (action === "bersihkanCloud") {
+                localStorage.setItem('MOCK_ROSTER', "[]");
+                localStorage.setItem('MOCK_ABSENSI', "[]");
+                return { status: "success", message: "Simulasi Pembersihan Sukses!" };
+            }
+            return { status: "error", message: "Mock error" };
+        }
+
+        // --- EKSPOR CSV ---
+        document.getElementById('btnEksporCSV').addEventListener('click', () => {
+            if (dataAbsensi.length === 0) {
+                showNotification("Tidak ada data untuk diekspor.", "error");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Hari/Tanggal,Nama Pegawai,NIP,Kategori,Jabatan/Tugas,Jam Datang,Jam Pulang,Status Kedatangan\n";
+
+            dataAbsensi.forEach(item => {
+                const baris = [
+                    `"${item.hariTanggal}"`,
+                    `"${item.nama}"`,
+                    `"${item.nip}"`,
+                    `"${item.kategori}"`,
+                    `"${item.role}"`,
+                    `"${item.waktuMasuk || '--:--'}"`,
+                    `"${item.waktuPulang || '--:--'}"`,
+                    `"${item.statusMasuk}"`
+                ];
+                csvContent += baris.join(",") + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Laporan_E_Absen_SDN_016_KB_${dapatkanYMDString(new Date())}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showNotification("Berkas CSV berhasil diunduh!", "success");
+        });
+    </script>
+</body>
+</html>
